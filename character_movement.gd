@@ -1,9 +1,9 @@
 extends CharacterBody3D
 
 # constants and variables
-const TOP_SPEED = 10
+const TOP_SPEED = 20
 const GRAVITY = 60
-const JUMP_VELOCITY=20
+const JUMP_VELOCITY=30
 const GROUND_FRICTION=0.9
 const AIR_DRAG=0.85
 const wall_jump_speed=21
@@ -34,8 +34,9 @@ var wall_jump_direction = Vector3.ZERO
 var WALL_FRICTION=0.9
 var rotation_180=false
 var wall_run_direction=Vector3.ZERO
-var wall_run_speed=TOP_SPEED*5
+var wall_run_speed=TOP_SPEED*3
 var is_ledge=false
+var is_wallrunning=false
 
 
 
@@ -61,16 +62,16 @@ func _ready():
 	#capturing mouse on startup
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-func _process(delta):
+func _process(_delta):
 	# Get the current FPS
 	var fps = Engine.get_frames_per_second()
-	%FPSmeter.text=str(fps)+"FPS"
+	%HUD/FPSmeter.text=str(fps)+"FPS"
 	
 func shoot():
 	var is_colliding=%GunRay.is_colliding()
-	%HUD.text="\n"+str(is_colliding)
+	%HUD/ShotObject.text="\n"+str(is_colliding)
 	if is_colliding:
-		%HUD.text="\n"+str(is_colliding)+"\n"+str(%GunRay.get_collider())
+		%HUD/ShotObject.text="\n"+str(is_colliding)+"\n"+str(%GunRay.get_collider())
 
 func rotate_smoothly(target_angle, speed, delta):
 	rotation.y = lerp_angle(rotation.y, target_angle, speed * delta)
@@ -164,11 +165,19 @@ func _physics_process(delta):
 		previous_grapple_distance=current_position.distance_to(grapple_hook_position)
 		skip_first_iter=false
 		
-	if is_on_wall and (%LeftLeg.is_colliding() or %RightLeg.is_colliding()) and Input.is_action_just_pressed("walljump") and not(is_on_floor()) and not is_ledge:
-		if %LeftLeg.is_colliding():
+	if (is_on_wall and (%LeftLeg.is_colliding() or %RightLeg.is_colliding()) and Input.is_action_just_pressed("walljump") and not(is_on_floor()) and not is_ledge) or (is_wallrunning and Input.is_action_just_pressed("walljump")):
+		if is_wallrunning:
+			is_wallrunning=false
+		if %LeftLeg.is_colliding() and %RightLeg.is_colliding():
+			target_velocity=%LeftLeg.get_collision_normal(0).normalized()*wall_jump_speed*2
+		elif %LeftLeg.is_colliding():
 			target_velocity=%LeftLeg.get_collision_normal(0).normalized()*wall_jump_speed
-		if %RightLeg.is_colliding():
+			wall_run_direction=-%LeftLeg.get_collision_normal(0).cross(Vector3.UP).normalized()
+			target_velocity+=wall_run_speed*wall_run_direction			
+		elif %RightLeg.is_colliding():
 			target_velocity=%RightLeg.get_collision_normal(0).normalized()*wall_jump_speed
+			wall_run_direction=%RightLeg.get_collision_normal(0).cross(Vector3.UP).normalized()
+			target_velocity+=wall_run_speed*wall_run_direction
 		stored_x_vel=target_velocity.x
 		stored_z_vel=target_velocity.z
 		target_velocity.y+=JUMP_VELOCITY
@@ -188,6 +197,7 @@ func _physics_process(delta):
 	else:
 		rotation_180=false
 	if not (is_on_floor() or is_grappling) and Input.is_action_pressed("wallrun") and (%LeftLeg.is_colliding() or %RightLeg.is_colliding()):
+		is_wallrunning=true
 		if %RightLeg.is_colliding():
 			wall_run_direction=(%RightLeg.get_collision_normal(0).cross(Vector3.UP)).normalized()
 			#rotate_x(deg_to_rad(30))
@@ -197,9 +207,11 @@ func _physics_process(delta):
 		target_velocity.y=velocity.y-(GRAVITY*delta)
 		if %LeftLeg.is_colliding() and %RightLeg.is_colliding():
 			wall_run_direction=Vector3(0,1,0)
-			target_velocity=wall_run_speed*wall_run_direction
+			target_velocity=wall_run_speed*wall_run_direction/2
 		stored_x_vel=target_velocity.x
 		stored_z_vel=target_velocity.z
+	else:
+		is_wallrunning=false
 		
 	is_ledge=detect_ledge()
 	if is_ledge:
@@ -214,7 +226,7 @@ func _physics_process(delta):
 	# Moving the Character
 	velocity = target_velocity
 	if is_grappling:
-		velocity=grapple_direction*30
+		velocity=grapple_direction*wall_run_speed*0.7
 	#recording for differential distance
 
 	#all kinds of frictional forces

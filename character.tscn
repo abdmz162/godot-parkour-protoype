@@ -1,6 +1,6 @@
 [gd_scene load_steps=7 format=3 uid="uid://b40p5k1b0ud5a"]
 
-[ext_resource type="Script" path="res://savedforlaterig.gd" id="1_4e6nc"]
+[ext_resource type="Script" path="res://character_movement.gd" id="1_4e6nc"]
 [ext_resource type="Texture2D" uid="uid://dq7ggj8rb4rh0" path="res://crosshair.png" id="2_32qp2"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_0hdhh"]
@@ -28,22 +28,23 @@ shape = SubResource("BoxShape3D_cp56s")
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.409561, 0.520004)
 shape = SubResource("BoxShape3D_ha1vp")
-target_position = Vector3(0.7, 0, 0.5)
+target_position = Vector3(1, 0, 0.5)
 
 [node name="LeftLeg" type="ShapeCast3D" parent="CharacterBody3D"]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.421716, -0.522078)
 shape = SubResource("BoxShape3D_ha1vp")
-target_position = Vector3(0.7, 0, -0.5)
+target_position = Vector3(1, 0, -0.5)
 
 [node name="LedgeRaycastFwd" type="RayCast3D" parent="CharacterBody3D"]
 unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.889893, 0)
 target_position = Vector3(1, 0, 0)
 
 [node name="LedgeConfirmer" type="RayCast3D" parent="CharacterBody3D"]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
-target_position = Vector3(2, 0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.01099, 0)
+target_position = Vector3(2.5, 0, 0)
 
 [node name="LedgeHolder" type="Node3D" parent="CharacterBody3D"]
 unique_name_in_owner = true
@@ -56,7 +57,7 @@ transform = Transform3D(0.39, 0, 0, 0, 0.39, 0, 0, 0, 0.39, 0, -3, 0)
 mesh = SubResource("SphereMesh_svi13")
 
 [node name="Camera3D" type="Camera3D" parent="CharacterBody3D"]
-transform = Transform3D(-4.37114e-08, 0, -1, 0, 1, 0, 1, 0, -4.37114e-08, -3.42654, 2.31832, 0)
+transform = Transform3D(0.0165109, 0.229109, -0.973261, -0.0420626, 0.972691, 0.228261, 0.998979, 0.0371691, 0.0256969, -3.42654, 2.75655, 1.05967)
 fov = 80.0
 
 [node name="GunRay" type="RayCast3D" parent="CharacterBody3D/Camera3D"]
@@ -67,7 +68,7 @@ target_position = Vector3(200, 0, 0)
 [node name="GrappleRay" type="RayCast3D" parent="CharacterBody3D/Camera3D"]
 unique_name_in_owner = true
 transform = Transform3D(-4.37114e-08, 0, 1, 0, 1, 0, -1, 0, -4.37114e-08, -2.26554e-08, -0.00028193, -0.518296)
-target_position = Vector3(15, 0, 0)
+target_position = Vector3(40, 0, 0)
 
 [node name="CenterContainer" type="CenterContainer" parent="CharacterBody3D/Camera3D"]
 custom_minimum_size = Vector2(1920, 1080)
@@ -79,15 +80,22 @@ custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 texture = ExtResource("2_32qp2")
 
-[node name="CanvasLayer" type="CanvasLayer" parent="CharacterBody3D"]
-
-[node name="FPSmeter" type="Label" parent="CharacterBody3D/CanvasLayer"]
+[node name="HUD" type="CanvasLayer" parent="CharacterBody3D"]
 unique_name_in_owner = true
+
+[node name="FPSmeter" type="Label" parent="CharacterBody3D/HUD"]
 offset_right = 40.0
 offset_bottom = 23.0
 
-[node name="HUD" type="Label" parent="CharacterBody3D/CanvasLayer"]
-unique_name_in_owner = true
+[node name="ShotObject" type="Label" parent="CharacterBody3D/HUD"]
 offset_right = 40.0
 offset_bottom = 23.0
 metadata/_edit_use_anchors_ = true
+
+[node name="StaminaBar" type="ProgressBar" parent="CharacterBody3D/HUD"]
+unique_name_in_owner = true
+offset_top = 1054.0
+offset_right = 1917.0
+offset_bottom = 1081.0
+step = 1.0
+value = 100.0
