@@ -3,10 +3,10 @@ extends CharacterBody3D
 # constants and variables
 const TOP_SPEED = 10
 const GRAVITY = 60
-const JUMP_VELOCITY=15
+const JUMP_VELOCITY=20
 const GROUND_FRICTION=0.9
 const AIR_DRAG=0.85
-const wall_jump_speed=20
+const wall_jump_speed=21
 @onready var ledge_holder=%LedgeHolder
 @onready var ledge_ray_fwd=%LedgeRaycastFwd
 @onready var ledge_ray_dwd=%LedgeHolder/LedgeRaycastDwd
@@ -16,19 +16,19 @@ var hanging=false
 var is_sprinting=false
 var ledge_offset=3
 var mouse_sensitivity=0.001
-var previous_distance=0
+var previous_grapple_distance=0
 var skip_first_iter=false
-var current_distance=0
+var current_grapple_distance=0
 var stored_x_vel=0
 var stored_z_vel=0
 var horizontal_speed_fraction=0.7
 var grapple_direction=Vector3.ZERO
 var is_grappling=false
-var before_rotation_orientation=0
+var current_rotation=0
 var locked_rotation_orientation=0
 var target_rotation=0 
 var grapple_hook_position=Vector3.ZERO
-var character_position=Vector3.ZERO
+var current_position=Vector3.ZERO
 var target_velocity = Vector3.ZERO
 var wall_jump_direction = Vector3.ZERO
 var WALL_FRICTION=0.9
@@ -72,12 +72,6 @@ func shoot():
 	if is_colliding:
 		%HUD.text="\n"+str(is_colliding)+"\n"+str(%GunRay.get_collider())
 
-func grapple():
-	var collision_position=Vector3(%GrappleRay.get_collision_point())
-	var character_position=get_global_position()
-	var grapple_direction=(collision_position-character_position).normalized()
-	return [grapple_direction,collision_position]
-
 func rotate_smoothly(target_angle, speed, delta):
 	rotation.y = lerp_angle(rotation.y, target_angle, speed * delta)
 
@@ -97,15 +91,15 @@ func detect_ledge():
 		
 	
 func _physics_process(delta):
-	var tween=null
+	#var tween=null
 	if is_on_floor():
 		target_velocity.y=0
 		target_velocity.x=0
 		target_velocity.z=0
 		stored_x_vel=0
 		stored_z_vel=0
-	before_rotation_orientation=rotation.y
-	character_position=get_global_position()
+	current_rotation=rotation.y
+	current_position=get_global_position()
 	var input = Input.get_vector("move_back", "move_forward", "move_left", "move_right")
 	var movement_dir = get_basis() * Vector3(input.x, 0, input.y*horizontal_speed_fraction)
 	transform = transform.orthonormalized()
@@ -127,11 +121,11 @@ func _physics_process(delta):
 	
 	if Input.is_action_just_pressed("jump") and is_ledge:
 		print("climbin")
-		tween=get_parent().get_tree().create_tween()
+		var tween=get_parent().get_tree().create_tween()
 		tween.tween_property(self,"position",ledge_marker.global_transform.origin+Vector3(0,0.3,0)+movement_dir.normalized(),0.2)
 		is_ledge=false
 		
-	if not is_on_floor() and not tween: # If in the air, fall towards the floor. Literally gravity
+	if not is_on_floor(): # If in the air, fall towards the floor. Literally gravity
 		target_velocity.y = target_velocity.y - (GRAVITY * delta)
 		if not is_sprinting:
 			target_velocity.x=clamp((stored_x_vel/2+movement_dir.x*TOP_SPEED/2),-TOP_SPEED,TOP_SPEED)
@@ -148,27 +142,26 @@ func _physics_process(delta):
 	
 	if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed("grapple") and (not (is_grappling))  and %GrappleRay.is_colliding() and not grapple_direction:
 		is_grappling=true
-		var arr=grapple()
-		grapple_direction=arr[0]
-		grapple_hook_position=arr[1]
+		grapple_hook_position=Vector3(%GrappleRay.get_collision_point())
+		grapple_direction=(grapple_hook_position-current_position).normalized()
 		skip_first_iter=true
 		
-		#previous_distance=character_position.distance_to(grapple_hook_position)
+		#previous_grapple_distance=current_position.distance_to(grapple_hook_position)
 	
 	if is_grappling and not skip_first_iter:
-		current_distance=character_position.distance_to(grapple_hook_position)
-		if ((Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed("jump")) or (previous_distance-current_distance<=0 or current_distance<0.8)):
+		current_grapple_distance=current_position.distance_to(grapple_hook_position)
+		if ((Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and Input.is_action_pressed("jump")) or (previous_grapple_distance-current_grapple_distance<=0 or current_grapple_distance<0.8)):
 			is_grappling=false
 			grapple_direction=Vector3.ZERO
 			grapple_hook_position=Vector3.ZERO
-			character_position=Vector3.ZERO
+			current_position=Vector3.ZERO
 			target_velocity.y=velocity.y-(GRAVITY*delta)
 			stored_x_vel=velocity.x
 			stored_z_vel=velocity.z
-		previous_distance=current_distance
+		previous_grapple_distance=current_grapple_distance
 	
 	if skip_first_iter:
-		previous_distance=character_position.distance_to(grapple_hook_position)
+		previous_grapple_distance=current_position.distance_to(grapple_hook_position)
 		skip_first_iter=false
 		
 	if is_on_wall and (%LeftLeg.is_colliding() or %RightLeg.is_colliding()) and Input.is_action_just_pressed("walljump") and not(is_on_floor()) and not is_ledge:
@@ -176,21 +169,21 @@ func _physics_process(delta):
 			target_velocity=%LeftLeg.get_collision_normal(0).normalized()*wall_jump_speed
 		if %RightLeg.is_colliding():
 			target_velocity=%RightLeg.get_collision_normal(0).normalized()*wall_jump_speed
-		target_velocity.y+=JUMP_VELOCITY
 		stored_x_vel=target_velocity.x
 		stored_z_vel=target_velocity.z
+		target_velocity.y+=JUMP_VELOCITY
 		#if %LeftLeg.is_colliding() and %RightLeg.is_colliding():
 			#rotation_180=true
-			#locked_rotation_orientation=before_rotation_orientation
-			#target_rotation=before_rotation_orientation+PI
+			#locked_rotation_orientation=current_rotation
+			#target_rotation=current_rotation+PI
 	if Input.is_action_just_pressed("rotate_by_force"):
 		rotation_180=true
-		locked_rotation_orientation=before_rotation_orientation
-		target_rotation=before_rotation_orientation+PI
+		locked_rotation_orientation=current_rotation
+		target_rotation=current_rotation+PI
 	
 	if rotation_180==true:
 		rotate_smoothly(target_rotation,30,delta)
-		if abs(before_rotation_orientation-locked_rotation_orientation)==180*PI/180:
+		if abs(current_rotation-locked_rotation_orientation)==180*PI/180:
 			rotation_180=false
 	else:
 		rotation_180=false

@@ -1,6 +1,6 @@
 [gd_scene load_steps=7 format=3 uid="uid://b40p5k1b0ud5a"]
 
-[ext_resource type="Script" path="res://character_movement.gd" id="1_g2ipi"]
+[ext_resource type="Script" path="res://savedforlaterig.gd" id="1_4e6nc"]
 [ext_resource type="Texture2D" uid="uid://dq7ggj8rb4rh0" path="res://crosshair.png" id="2_32qp2"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_0hdhh"]
@@ -16,7 +16,7 @@ size = Vector3(0.88, 1.87, 1.04)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
 [node name="CharacterBody3D" type="CharacterBody3D" parent="."]
-script = ExtResource("1_g2ipi")
+script = ExtResource("1_4e6nc")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="CharacterBody3D"]
 mesh = SubResource("CapsuleMesh_0hdhh")
