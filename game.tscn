@@ -1,7 +1,13 @@
-[gd_scene load_steps=5 format=3 uid="uid://cjdrfgsytwsfh"]
+[gd_scene load_steps=6 format=3 uid="uid://cjdrfgsytwsfh"]
 
 [ext_resource type="PackedScene" uid="uid://b40p5k1b0ud5a" path="res://character.tscn" id="1_vlswp"]
 [ext_resource type="PackedScene" uid="uid://bpueh5kxwlkt6" path="res://box.tscn" id="2_gjptq"]
+
+[sub_resource type="Environment" id="Environment_twbjd"]
+background_mode = 1
+background_color = Color(0.168627, 0.54902, 0.552941, 1)
+background_energy_multiplier = 0.8
+ambient_light_color = Color(0.160784, 0.160784, 0.160784, 1)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ftknt"]
 margin = 0.0
@@ -10,6 +16,9 @@ size = Vector3(60, 2, 60)
 [sub_resource type="BoxMesh" id="BoxMesh_kb1hr"]
 
 [node name="game" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_twbjd")
 
 [node name="PlayerNode" parent="." instance=ExtResource("1_vlswp")]
 unique_name_in_owner = true
@@ -102,16 +111,14 @@ transform = Transform3D(60, 0, 0, 0, 2, 0, 0, 0, 60, 0, -1, 0)
 mesh = SubResource("BoxMesh_kb1hr")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(-0.725653, -0.373889, 0.577611, 0.652489, -0.107506, 0.750134, -0.21837, 0.921222, 0.32197, -10.9751, 34.0953, -5.95805)
-light_color = Color(0.403922, 0.647059, 0.647059, 1)
-light_energy = 2.54
-light_volumetric_fog_energy = 0.515
+transform = Transform3D(0.679647, -0.248154, 0.69029, -0.537535, 0.471843, 0.698871, -0.499136, -0.84604, 0.187295, -9.47864, 34.0953, 23.8634)
+light_color = Color(0.603922, 0.847059, 0.141176, 1)
+sky_mode = 1
 
 [node name="DirectionalLight3D2" type="DirectionalLight3D" parent="."]
-transform = Transform3D(-0.780714, 0.243405, -0.575534, 0.493691, 0.804882, -0.329293, 0.383085, -0.54122, -0.74855, -3.27338, 27.935, -13.3206)
-light_color = Color(0.4, 0.560784, 0.835294, 1)
-light_energy = 2.778
-light_volumetric_fog_energy = 0.515
+transform = Transform3D(0.100653, -0.507553, -0.855721, -0.828703, -0.518719, 0.210193, -0.550563, 0.687982, -0.472822, -9.47864, 34.0953, 23.8634)
+light_color = Color(0.631373, 0.811765, 0.658824, 1)
+sky_mode = 1
 
 [node name="box" parent="." instance=ExtResource("2_gjptq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.678186, 0.916057, -7.95208)

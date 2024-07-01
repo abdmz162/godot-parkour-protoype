@@ -12,6 +12,7 @@ const wall_jump_speed=21
 @onready var ledge_ray_dwd=%LedgeHolder/LedgeRaycastDwd
 @onready var ledge_marker=%LedgeHolder/MeshInstance3D
 @onready var ledge_confirmer=%LedgeConfirmer
+@onready var player_top=%PlayerTop
 var hanging=false
 var is_sprinting=false
 var ledge_offset=3
@@ -37,13 +38,11 @@ var wall_run_direction=Vector3.ZERO
 var wall_run_speed=TOP_SPEED*3
 var is_ledge=false
 var is_wallrunning=false
+var is_crouching=false
 
 
 
 func _input(event):
-	#escape key functionality
-	if event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	#camera rotation functionality
 	if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
 		rotation_180=false
@@ -51,12 +50,7 @@ func _input(event):
 		$Camera3D.rotation_degrees.x -= event.relative.y * mouse_sensitivity*100
 		$Camera3D.rotation_degrees.x = clamp($Camera3D.rotation_degrees.x,-80, 80)
 		%GunRay.force_raycast_update()
-	#mouse click functionality
-	if event.is_action_pressed("click"):
-		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		else:
-			shoot()
+	
 
 func _ready():
 	#capturing mouse on startup
@@ -75,6 +69,7 @@ func shoot():
 
 func rotate_smoothly(target_angle, speed, delta):
 	rotation.y = lerp_angle(rotation.y, target_angle, speed * delta)
+	
 
 func detect_ledge():
 	if ledge_ray_fwd.is_colliding() and not ledge_confirmer.is_colliding():
@@ -92,6 +87,10 @@ func detect_ledge():
 		
 	
 func _physics_process(delta):
+	#escape key functionality
+	if Input.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	
 	#var tween=null
 	if is_on_floor():
 		target_velocity.y=0
@@ -99,6 +98,17 @@ func _physics_process(delta):
 		target_velocity.z=0
 		stored_x_vel=0
 		stored_z_vel=0
+	
+	if is_on_floor() and Input.is_action_just_pressed("crouch_n_slide") and not is_sprinting and not is_crouching:
+		is_crouching=true
+		$AnimationPlayer.play("standing_to_crouch")
+		$CollisionShapeStanding.disabled=true
+		$CollisionShapeCrouching.disabled=false
+	elif ((is_on_floor() and Input.is_action_just_pressed("crouch_n_slide") or Input.is_action_pressed("jump"))or is_sprinting) and is_crouching and not %CrouchObstacleChecker.is_colliding() :
+		is_crouching=false
+		$AnimationPlayer.play_backwards("standing_to_crouch")
+		$CollisionShapeStanding.disabled=false
+		$CollisionShapeCrouching.disabled=true
 	current_rotation=rotation.y
 	current_position=get_global_position()
 	var input = Input.get_vector("move_back", "move_forward", "move_left", "move_right")
@@ -120,9 +130,12 @@ func _physics_process(delta):
 		stored_z_vel=target_velocity.z
 	
 	
-	if Input.is_action_just_pressed("jump") and is_ledge:
-		print("climbin")
-		var tween=get_parent().get_tree().create_tween()
+	if Input.is_action_just_pressed("jump") and (is_ledge or hanging):
+		target_velocity.y=0
+		velocity.y=0
+		stored_x_vel=0
+		stored_z_vel=0
+		var tween=get_parent().get_tree().create_tween()	
 		tween.tween_property(self,"position",ledge_marker.global_transform.origin+Vector3(0,0.3,0)+movement_dir.normalized(),0.2)
 		is_ledge=false
 		
@@ -139,9 +152,15 @@ func _physics_process(delta):
 		if is_on_ceiling():
 			velocity.y=0
 			target_velocity.y = -(GRAVITY * delta)
-			
 	
-	if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed("grapple") and (not (is_grappling))  and %GrappleRay.is_colliding() and not grapple_direction:
+	#mouse click functionality
+	if Input.is_action_pressed("click"):
+		if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		else:
+			shoot()
+	
+	if Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and Input.is_action_just_pressed("grapple") and (not (is_grappling))  and %GrappleRay.is_colliding() and not grapple_direction and not is_crouching:
 		is_grappling=true
 		grapple_hook_position=Vector3(%GrappleRay.get_collision_point())
 		grapple_direction=(grapple_hook_position-current_position).normalized()
@@ -165,7 +184,7 @@ func _physics_process(delta):
 		previous_grapple_distance=current_position.distance_to(grapple_hook_position)
 		skip_first_iter=false
 		
-	if (is_on_wall and (%LeftLeg.is_colliding() or %RightLeg.is_colliding()) and Input.is_action_just_pressed("walljump") and not(is_on_floor()) and not is_ledge) or (is_wallrunning and Input.is_action_just_pressed("walljump")):
+	if (is_on_wall and (%LeftLeg.is_colliding() or %RightLeg.is_colliding()) and Input.is_action_just_pressed("walljump") and not(is_on_floor()) and not is_ledge) or (is_wallrunning and Input.is_action_just_pressed("walljump")) and not is_crouching:
 		if is_wallrunning:
 			is_wallrunning=false
 		if %LeftLeg.is_colliding() and %RightLeg.is_colliding():
@@ -190,13 +209,14 @@ func _physics_process(delta):
 		locked_rotation_orientation=current_rotation
 		target_rotation=current_rotation+PI
 	
+	
 	if rotation_180==true:
 		rotate_smoothly(target_rotation,30,delta)
 		if abs(current_rotation-locked_rotation_orientation)==180*PI/180:
 			rotation_180=false
 	else:
 		rotation_180=false
-	if not (is_on_floor() or is_grappling) and Input.is_action_pressed("wallrun") and (%LeftLeg.is_colliding() or %RightLeg.is_colliding()):
+	if not (is_on_floor() or is_grappling) and Input.is_action_pressed("wallrun") and (%LeftLeg.is_colliding() or %RightLeg.is_colliding()) and not is_crouching:
 		is_wallrunning=true
 		if %RightLeg.is_colliding():
 			wall_run_direction=(%RightLeg.get_collision_normal(0).cross(Vector3.UP)).normalized()
@@ -212,9 +232,11 @@ func _physics_process(delta):
 		stored_z_vel=target_velocity.z
 	else:
 		is_wallrunning=false
+	
+		
 		
 	is_ledge=detect_ledge()
-	if is_ledge:
+	if is_ledge and player_top.is_colliding():
 		hanging=true
 	else:
 		hanging=false

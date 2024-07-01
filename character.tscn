@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3 uid="uid://b40p5k1b0ud5a"]
+[gd_scene load_steps=12 format=3 uid="uid://b40p5k1b0ud5a"]
 
 [ext_resource type="Script" path="res://character_movement.gd" id="1_4e6nc"]
 [ext_resource type="Texture2D" uid="uid://dq7ggj8rb4rh0" path="res://crosshair.png" id="2_32qp2"]
@@ -8,9 +8,74 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_cp56s"]
 size = Vector3(0.88, 1.87, 1.04)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_dajfi"]
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_ha1vp"]
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_8jr33"]
+
 [sub_resource type="SphereMesh" id="SphereMesh_svi13"]
+
+[sub_resource type="Animation" id="Animation_u1fqu"]
+resource_name = "standing_to_crouch"
+length = 0.1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Mesh:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(1, 1, 1), Vector3(1, 0.571422, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Mesh:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(0, -0.410675, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_falmx"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Mesh:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(1, 1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Mesh:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(0, 0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_m6vgm"]
+_data = {
+"RESET": SubResource("Animation_falmx"),
+"standing_to_crouch": SubResource("Animation_u1fqu")
+}
 
 [node name="PlayerNode" type="Node3D"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
@@ -18,33 +83,57 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 [node name="CharacterBody3D" type="CharacterBody3D" parent="."]
 script = ExtResource("1_4e6nc")
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="CharacterBody3D"]
+[node name="Mesh" type="MeshInstance3D" parent="CharacterBody3D"]
 mesh = SubResource("CapsuleMesh_0hdhh")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D"]
+[node name="CollisionShapeStanding" type="CollisionShape3D" parent="CharacterBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0536499, 0)
 shape = SubResource("BoxShape3D_cp56s")
+
+[node name="CollisionShapeCrouching" type="CollisionShape3D" parent="CharacterBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.468933, 0)
+shape = SubResource("BoxShape3D_dajfi")
+disabled = true
+
+[node name="CrouchObstacleChecker" type="RayCast3D" parent="CharacterBody3D/CollisionShapeCrouching"]
+unique_name_in_owner = true
+target_position = Vector3(0, 1.52, 0)
 
 [node name="RightLeg" type="ShapeCast3D" parent="CharacterBody3D"]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.409561, 0.520004)
 shape = SubResource("BoxShape3D_ha1vp")
 target_position = Vector3(1, 0, 0.5)
+max_results = 1
 
 [node name="LeftLeg" type="ShapeCast3D" parent="CharacterBody3D"]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, -0.421716, -0.522078)
 shape = SubResource("BoxShape3D_ha1vp")
 target_position = Vector3(1, 0, -0.5)
+max_results = 1
 
 [node name="LedgeRaycastFwd" type="RayCast3D" parent="CharacterBody3D"]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.889893, 0)
 target_position = Vector3(1, 0, 0)
 
-[node name="LedgeConfirmer" type="RayCast3D" parent="CharacterBody3D"]
+[node name="LedgeConfirmer" type="ShapeCast3D" parent="CharacterBody3D"]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.01099, 0)
+transform = Transform3D(1.37778, 0, 0, 0, 1, 0, 0, 0, 1.62963, -0.405159, 2.4021, 0)
+shape = SubResource("BoxShape3D_8jr33")
+target_position = Vector3(1, 0, 0)
+max_results = 1
+
+[node name="LedgeConfirmerRay" type="RayCast3D" parent="CharacterBody3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.60074, 0)
+visible = false
 target_position = Vector3(2.5, 0, 0)
+
+[node name="PlayerTop" type="RayCast3D" parent="CharacterBody3D"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.446367, 0.986561, 0)
+target_position = Vector3(0.7, 0, 0)
 
 [node name="LedgeHolder" type="Node3D" parent="CharacterBody3D"]
 unique_name_in_owner = true
@@ -57,7 +146,7 @@ transform = Transform3D(0.39, 0, 0, 0, 0.39, 0, 0, 0, 0.39, 0, -3, 0)
 mesh = SubResource("SphereMesh_svi13")
 
 [node name="Camera3D" type="Camera3D" parent="CharacterBody3D"]
-transform = Transform3D(0.0165109, 0.229109, -0.973261, -0.0420626, 0.972691, 0.228261, 0.998979, 0.0371691, 0.0256969, -3.42654, 2.75655, 1.05967)
+transform = Transform3D(0.0163618, 0.232554, -0.972446, -0.0421208, 0.971873, 0.231708, 0.998979, 0.0371691, 0.0256969, -3.42654, 2.75655, 1.05967)
 fov = 80.0
 
 [node name="GunRay" type="RayCast3D" parent="CharacterBody3D/Camera3D"]
@@ -72,8 +161,8 @@ target_position = Vector3(40, 0, 0)
 
 [node name="CenterContainer" type="CenterContainer" parent="CharacterBody3D/Camera3D"]
 custom_minimum_size = Vector2(1920, 1080)
-offset_right = 1896.0
-offset_bottom = 1030.0
+offset_right = 1440.0
+offset_bottom = 900.0
 
 [node name="TextureRect" type="TextureRect" parent="CharacterBody3D/Camera3D/CenterContainer"]
 custom_minimum_size = Vector2(40, 40)
@@ -99,3 +188,8 @@ offset_right = 1917.0
 offset_bottom = 1081.0
 step = 1.0
 value = 100.0
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="CharacterBody3D"]
+libraries = {
+"": SubResource("AnimationLibrary_m6vgm")
+}
