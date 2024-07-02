@@ -92,12 +92,10 @@ crouch_n_slide={
 ]
 }
 
-[physics]
-
-common/physics_ticks_per_second=90
-
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method.mobile="gl_compatibility"
 global_illumination/sdfgi/frames_to_update_lights=4
+global_illumination/physics_ticks_per_second=60
+global_illumination/size/mode=4

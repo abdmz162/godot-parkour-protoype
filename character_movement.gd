@@ -39,6 +39,8 @@ var wall_run_speed=TOP_SPEED*3
 var is_ledge=false
 var is_wallrunning=false
 var is_crouching=false
+var is_sliding=false
+var slide_delta=0
 
 
 
@@ -99,16 +101,6 @@ func _physics_process(delta):
 		stored_x_vel=0
 		stored_z_vel=0
 	
-	if is_on_floor() and Input.is_action_just_pressed("crouch_n_slide") and not is_sprinting and not is_crouching:
-		is_crouching=true
-		$AnimationPlayer.play("standing_to_crouch")
-		$CollisionShapeStanding.disabled=true
-		$CollisionShapeCrouching.disabled=false
-	elif ((is_on_floor() and Input.is_action_just_pressed("crouch_n_slide") or Input.is_action_pressed("jump"))or is_sprinting) and is_crouching and not %CrouchObstacleChecker.is_colliding() :
-		is_crouching=false
-		$AnimationPlayer.play_backwards("standing_to_crouch")
-		$CollisionShapeStanding.disabled=false
-		$CollisionShapeCrouching.disabled=true
 	current_rotation=rotation.y
 	current_position=get_global_position()
 	var input = Input.get_vector("move_back", "move_forward", "move_left", "move_right")
@@ -138,6 +130,30 @@ func _physics_process(delta):
 		var tween=get_parent().get_tree().create_tween()	
 		tween.tween_property(self,"position",ledge_marker.global_transform.origin+Vector3(0,0.3,0)+movement_dir.normalized(),0.2)
 		is_ledge=false
+	
+	#crouching mechanic
+	if is_on_floor() and Input.is_action_just_pressed("crouch_n_slide") and not is_sprinting and not is_crouching:
+		is_crouching=true
+		$AnimationPlayer.play("standing_to_crouch")
+		$CollisionShapeStanding.disabled=true
+		$CollisionShapeCrouching.disabled=false
+		
+	elif ((is_on_floor() and Input.is_action_just_released("crouch_n_slide") or Input.is_action_pressed("jump"))or is_sprinting) and is_crouching:
+		is_crouching=false
+		if not %CrouchObstacleChecker.is_colliding():
+			$AnimationPlayer.play_backwards("standing_to_crouch")
+			$CollisionShapeStanding.disabled=false
+			$CollisionShapeCrouching.disabled=true
+	if not %CrouchObstacleChecker.is_colliding() and not is_crouching:
+		pass
+	#sliding mechanic
+	if is_on_floor() and Input.is_action_just_pressed("crouch_n_slide") and is_sprinting and not is_crouching:
+		$AnimationPlayer.play("stand_to_slide")
+		is_sliding=true
+		slide_delta=Time.get_ticks_msec()
+	elif (Input.is_action_just_released("crouch_n_slide") and not is_crouching and is_sliding) or Time.get_ticks_msec()-slide_delta>=500 and is_sliding:
+		is_sliding=false
+		$AnimationPlayer.play_backwards("stand_to_slide")
 		
 	if not is_on_floor(): # If in the air, fall towards the floor. Literally gravity
 		target_velocity.y = target_velocity.y - (GRAVITY * delta)
@@ -238,17 +254,20 @@ func _physics_process(delta):
 	is_ledge=detect_ledge()
 	if is_ledge and player_top.is_colliding():
 		hanging=true
-	else:
+	elif not is_ledge and not player_top.is_colliding():
 		hanging=false
 	if hanging:
 		target_velocity.y=0
 		velocity.y=0
 		stored_x_vel=0
 		stored_z_vel=0
+	
 	# Moving the Character
 	velocity = target_velocity
 	if is_grappling:
 		velocity=grapple_direction*wall_run_speed*0.7
+	if is_sliding:
+		velocity*=Vector3(1.5,1,1.5)
 	#recording for differential distance
 
 	#all kinds of frictional forces
