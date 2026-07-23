@@ -102,7 +102,7 @@ transform = Transform3D(60, 0, 0, 0, 2, 0, 0, 0, 60, 0, -1, 0)
 mesh = SubResource("BoxMesh_kb1hr")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.679647, -0.248154, 0.69029, -0.537535, 0.471843, 0.698871, -0.499136, -0.84604, 0.187295, -9.47864, 34.0953, 23.8634)
+transform = Transform3D(0.0541991, 0.199557, 0.978386, -0.85957, 0.507943, -0.0559856, -0.508137, -0.837957, 0.199063, -9.47864, 34.0953, 23.8634)
 light_color = Color(0.603922, 0.847059, 0.141176, 1)
 light_bake_mode = 1
 sky_mode = 1
@@ -111,6 +111,7 @@ sky_mode = 1
 transform = Transform3D(0.100653, -0.507553, -0.855721, -0.828703, -0.518719, 0.210193, -0.550563, 0.687982, -0.472822, -9.47864, 34.0953, 23.8634)
 light_color = Color(0.631373, 0.811765, 0.658824, 1)
 light_bake_mode = 1
+shadow_blur = 10.0
 sky_mode = 1
 
 [node name="box" parent="." instance=ExtResource("2_gjptq")]

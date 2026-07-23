@@ -2,7 +2,7 @@ extends CharacterBody3D
 
 # constants and variables
 const TOP_SPEED = 20
-const GRAVITY = 60
+const GRAVITY = 99
 const JUMP_VELOCITY=30
 const GROUND_FRICTION=0.9
 const AIR_DRAG=0.85
@@ -128,7 +128,7 @@ func _physics_process(delta):
 		stored_x_vel=0
 		stored_z_vel=0
 		var tween=get_parent().get_tree().create_tween()	
-		tween.tween_property(self,"position",ledge_marker.global_transform.origin+Vector3(0,0.3,0)+movement_dir.normalized(),0.2)
+		tween.tween_property(self,"position",ledge_marker.global_transform.origin+Vector3(0,2,0)+movement_dir.normalized(),0.2)
 		is_ledge=false
 	
 	#crouching mechanic
@@ -138,14 +138,12 @@ func _physics_process(delta):
 		$CollisionShapeStanding.disabled=true
 		$CollisionShapeCrouching.disabled=false
 		
-	elif ((is_on_floor() and Input.is_action_just_released("crouch_n_slide") or Input.is_action_pressed("jump"))or is_sprinting) and is_crouching:
+	elif ((is_on_floor() and Input.is_action_just_released("crouch_n_slide") or Input.is_action_pressed("jump"))) and is_crouching:
 		is_crouching=false
 		if not %CrouchObstacleChecker.is_colliding():
 			$AnimationPlayer.play_backwards("standing_to_crouch")
 			$CollisionShapeStanding.disabled=false
 			$CollisionShapeCrouching.disabled=true
-	if not %CrouchObstacleChecker.is_colliding() and not is_crouching:
-		pass
 	#sliding mechanic
 	if is_on_floor() and Input.is_action_just_pressed("crouch_n_slide") and is_sprinting and not is_crouching:
 		$AnimationPlayer.play("stand_to_slide")
